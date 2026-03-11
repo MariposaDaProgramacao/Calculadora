@@ -1,0 +1,702 @@
+package com.mycompany.calculadora;
+import javax.swing.*;//Biblioteca do Java para tela grafica
+import java.awt.*;//Biblioteca do Java para "eventos"
+import  java.awt.event.ActionEvent; //Especificando que essa biblioteca precisa ser carregada antes das outras coisas
+import java.awt.event.ActionListener;//Biblioteca de eventos para uma lista de "eventos"
+import javax.swing.border.LineBorder;
+import java.awt.Color;
+import java.util.ArrayList; // PARA O HISTÓRICO
+import java.util.List; // PARA O HISTÓRICO
+import java.time.LocalDateTime; // PARA O HISTÓRICO
+import java.time.format.DateTimeFormatter; // PARA O HISTÓRICO
+
+//==========================================================================
+//CLASSE PARA O GATINHO ANIMADO
+//==========================================================================
+class GatinhoPanel extends JPanel {
+    private boolean piscando = false;
+    private boolean olhosAbertos = true;
+    private Timer piscarTimer;
+    private Timer animacaoTimer;
+    private int orelhaDireita = 0;
+    private int orelhaEsquerda = 0;
+    private boolean orelhasMexendo = false;
+    
+    public GatinhoPanel() {
+        setPreferredSize(new Dimension(100, 60));
+        setOpaque(false);
+        
+        // Timer para piscar os olhos
+        piscarTimer = new Timer(200, e -> {
+            olhosAbertos = !olhosAbertos;
+            repaint();
+            
+            // Volta ao normal depois de piscar
+            if (!olhosAbertos) {
+                Timer voltarTimer = new Timer(100, ev -> {
+                    olhosAbertos = true;
+                    piscando = false;
+                    repaint();
+                });
+                voltarTimer.setRepeats(false);
+                voltarTimer.start();
+            }
+        });
+        piscarTimer.setRepeats(false);
+        
+        // Timer para animação das orelhas (quando calcula)
+        animacaoTimer = new Timer(50, e -> {
+            if (orelhasMexendo) {
+                if (orelhaDireita < 5) {
+                    orelhaDireita += 1;
+                    orelhaEsquerda += 1;
+                } else {
+                    orelhaDireita = 0;
+                    orelhaEsquerda = 0;
+                    orelhasMexendo = false;
+                    ((Timer)e.getSource()).stop();
+                }
+                repaint();
+            }
+        });
+    }
+    
+    public void piscar() {
+        if (!piscando) {
+            piscando = true;
+            piscarTimer.start();
+        }
+    }
+    
+    public void calcular() {
+        // Animação completa quando calcula
+        piscar();
+        
+        // Mexer as orelhas
+        orelhasMexendo = true;
+        if (!animacaoTimer.isRunning()) {
+            animacaoTimer.start();
+        }
+        
+        // Pequena animação de felicidade
+        Timer felizTimer = new Timer(300, e -> {
+            repaint(); // Redesenha normalmente
+        });
+        felizTimer.setRepeats(false);
+        felizTimer.start();
+    }
+    
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        Graphics2D g2 = (Graphics2D) g;
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        
+        int width = getWidth();
+        int height = getHeight();
+        
+        // Cor do gatinho (branco com tom rosado)
+        Color corGato = new Color(255, 240, 245);
+        Color contorno = new Color(200, 150, 160);
+        
+        // Desenha a cabeça do gato (círculo)
+        g2.setColor(corGato);
+        g2.fillOval(20, 10, 60, 50);
+        g2.setColor(contorno);
+        g2.setStroke(new BasicStroke(2));
+        g2.drawOval(20, 10, 60, 50);
+        
+        // Orelhas (com animação)
+        g2.setColor(corGato);
+        
+        // Orelha esquerda
+        int[] orelhaEsqX = {30, 20, 40};
+        int[] orelhaEsqY = {10 - orelhaEsquerda, 25, 25};
+        g2.fillPolygon(orelhaEsqX, orelhaEsqY, 3);
+        g2.setColor(contorno);
+        g2.drawPolygon(orelhaEsqX, orelhaEsqY, 3);
+        
+        // Orelha direita
+        g2.setColor(corGato);
+        int[] orelhaDirX = {70, 60, 80};
+        int[] orelhaDirY = {10 - orelhaDireita, 25, 25};
+        g2.fillPolygon(orelhaDirX, orelhaDirY, 3);
+        g2.setColor(contorno);
+        g2.drawPolygon(orelhaDirX, orelhaDirY, 3);
+        
+        // Olhos
+        g2.setColor(Color.BLACK);
+        if (olhosAbertos) {
+            // Olhos abertos (normais)
+            g2.fillOval(40, 25, 8, 12); // Olho esquerdo
+            g2.fillOval(55, 25, 8, 12); // Olho direito
+            
+            // Brilho nos olhos
+            g2.setColor(Color.WHITE);
+            g2.fillOval(42, 28, 2, 2);
+            g2.fillOval(57, 28, 2, 2);
+        } else {
+            // Olhos fechados (piscando)
+            g2.setColor(contorno);
+            g2.setStroke(new BasicStroke(2));
+            g2.drawLine(38, 32, 48, 32); // Olho esquerdo fechado
+            g2.drawLine(53, 32, 63, 32); // Olho direito fechado
+        }
+        
+        // Nariz
+        g2.setColor(new Color(255, 150, 150));
+        int[] narizX = {48, 52, 56};
+        int[] narizY = {38, 42, 38};
+        g2.fillPolygon(narizX, narizY, 3);
+        
+        // Bigodes
+        g2.setColor(contorno);
+        g2.setStroke(new BasicStroke(1));
+        // Bigodes esquerdo
+        g2.drawLine(40, 38, 25, 35);
+        g2.drawLine(40, 40, 25, 40);
+        g2.drawLine(40, 42, 25, 45);
+        // Bigodes direito
+        g2.drawLine(60, 38, 75, 35);
+        g2.drawLine(60, 40, 75, 40);
+        g2.drawLine(60, 42, 75, 45);
+        
+        // Boca
+        g2.drawArc(45, 42, 10, 8, 0, -180);
+        
+        // Focinho
+        g2.fillOval(48, 38, 2, 2);
+        g2.fillOval(52, 38, 2, 2);
+    }
+}
+
+public class Calculadora{
+
+    // CLASSE INTERNA PARA O HISTÓRICO (adicione dentro da classe Calculadora)
+    static class OperacaoHistorico {
+        private String expressao;
+        private String resultado;
+        private LocalDateTime dataHora;
+        
+        public OperacaoHistorico(String expressao, String resultado) {
+            this.expressao = expressao;
+            this.resultado = resultado;
+            this.dataHora = LocalDateTime.now();
+        }
+        
+        @Override
+        public String toString() {
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm:ss");
+            return dataHora.format(formatter) + " - " + expressao + " = " + resultado;
+        }
+    }
+
+    public static void main(String[] args) {
+        //==========================================================================
+        //CORES DO TEMA CLARO (PADRÃO)
+        //==========================================================================
+                //Criar a cor da janela
+                Color corJanela = new Color (237, 175, 184);
+                //Criar a cor do painel
+                Color corPainel = new Color (255, 214, 255);
+                 //Criar a cor do dsplay
+                Color corDisplay = new Color (255, 200, 221);
+                //Criar a cor do painel de botoes
+                Color corPainelBotoes = new Color (205, 180, 219);
+                //Cria a cor dos numeros
+                Color corBotoesNumeros=new Color(162, 210, 255);
+                //Cria a cor da fonte dos numeros
+                Color corFonteNumeros=new Color(255, 255, 255);
+                //Cria a cor de fundo do botao =
+                Color corFundoIgual=new Color(199, 116, 232);
+                //Cria a cor da fonte do =
+                Color corIgual=new Color(255, 255, 255);
+                 //Cria a cor da fonte dos operadores
+                Color corFonteOperadores=new Color(255, 255, 255);
+                 //Cria a cor de fundo dos operadores
+                Color corFundoOperadores=new Color(135, 149, 232);
+                //Cor da borda dos botoes
+                Color corBorda=new Color(255, 255, 255);
+                //Cor do botão do historico
+                Color corBotaoH=new Color(255, 153, 200);
+                //Cor da letra do historico
+                Color corletraH=new Color(255,255,255);
+                //Cor do botão de tema
+                Color corBotaoTema = new Color(228, 193, 249);
+
+        //==========================================================================
+        //CORES DO TEMA ESCURO
+        //==========================================================================
+                Color corJanelaEscuro = new Color(50, 50, 60);
+                Color corPainelEscuro = new Color(60, 60, 70);
+                Color corDisplayEscuro = new Color(80, 80, 90);
+                Color corPainelBotoesEscuro = new Color(70, 70, 80);
+                Color corBotoesNumerosEscuro = new Color(100, 120, 150);
+                Color corFundoOperadoresEscuro = new Color(90, 100, 140);
+                Color corFundoIgualEscuro = new Color(120, 80, 150);
+                Color corBordaEscuro = new Color(180, 180, 200);
+                Color corBotaoHEscuro = new Color(140, 100, 120);
+                Color corBotaoTemaEscuro = new Color(100, 100, 110);
+
+        //==========================================================================
+        //HISTÓRICO - Lista para armazenar as operações
+        //==========================================================================
+                List<OperacaoHistorico> historico = new ArrayList<>();
+                JFrame frameHistorico = null; // Janela do histórico
+                JTextArea areaHistorico = null; // Área de texto do histórico
+                
+        //==========================================================================
+        //VARIÁVEL DE CONTROLE DE TEMA
+        //==========================================================================
+                boolean[] temaEscuroAtivo = new boolean[1]; // false = claro, true = escuro
+                temaEscuroAtivo[0] = false; // Começa com tema claro
+                
+        //==========================================================================
+        //GATINHO ANIMADO
+        //==========================================================================
+                GatinhoPanel gatinho = new GatinhoPanel();
+
+        //==========================================================================
+        //Montagem da Janela
+        //==========================================================================
+                //Criação do JFramejanela)
+                JFrame janela=new JFrame("Para quem não e de EXATAS (┬┬﹏┬┬)");
+                //Fechamento total ao clicar no "X"
+                janela.setDefaultCloseOperation(janela.EXIT_ON_CLOSE);
+                //Tamanho da janela
+                janela.setSize(400,600); // Aumentei para caber o gatinho
+                //Centraliza a Janela
+                janela.setLocationRelativeTo(null);
+                //Muda a cor da janela
+                janela.getContentPane().setBackground(corJanela);
+               
+        //==========================================================================
+        //Painel Principal
+        //==========================================================================
+                //Layout de borda e organização norte,sul,leste e oeste
+                JPanel painelPrincipal=new JPanel(new BorderLayout(10,10));
+                painelPrincipal.setBorder(BorderFactory.createEmptyBorder(10,10,10,10));
+                //Coloca  a cor do painel principal
+                painelPrincipal.setBackground(corPainel);
+                
+        //==========================================================================
+        //Painel Superior (Display + Gatinho)
+        //==========================================================================
+                JPanel painelSuperior = new JPanel(new BorderLayout(10, 5));
+                painelSuperior.setBackground(corPainel);
+                
+        //==========================================================================
+        //Campo de texto(Display)
+        //==========================================================================
+                //Mostrador de números da calculadora
+                JTextField campoTexto=new JTextField();
+                //Fonte e estilo
+                campoTexto.setFont(new Font("Serif",Font.BOLD,30));
+                //Texto alinhado a direita
+                campoTexto.setHorizontalAlignment(JTextField.RIGHT);
+                //Impede a digitação na caixa do display
+                campoTexto.setEditable(false);
+                //Cor de fundo do display
+                campoTexto.setBackground(corDisplay);
+                //Tamanho do display
+                campoTexto.setPreferredSize(new Dimension(300,60));
+                //Borda do display
+                campoTexto.setBorder(new LineBorder(corBorda, 1 , true));
+                
+                // Adiciona display e gatinho ao painel superior
+                painelSuperior.add(campoTexto, BorderLayout.CENTER);
+                painelSuperior.add(gatinho, BorderLayout.EAST);
+                
+        //==========================================================================
+        //Variaveis de controle
+        //==========================================================================  
+                //Vetor chamado "valores" com exclusivamente 2 números,guarda os numeros a serem computados
+                double[] valores = new double[2];
+                //Vetor chamado "operadores" com um número, guarda o operador atual
+                String [] operador = new String[1];
+                //Indica se o proximo número e novo
+                boolean[] novoNumero = new boolean[1];
+                //Permite a leitura inicial da operação
+                novoNumero[0]=true;
+                
+        //==========================================================================
+        //Painel de botões 
+        //==========================================================================  
+                //Grade de botões
+                JPanel painelBotoes = new JPanel(new GridLayout(6,4));
+                //Cor de fundo do painel de botoes
+                painelBotoes.setBackground(corPainelBotoes);
+               //Texto que aparecerão nos botões (vetor)
+                String [] botoes={
+                   "C","«","%","/",
+                   "7","8","9","x",
+                   "4","5","6","-",
+                   "1","2","3","+",
+                   "±","0",".","=",
+                   "Hist","🌙"
+               };
+               
+        //==========================================================================
+        //MÉTODO PARA ALTERNAR TEMA
+        //==========================================================================
+               java.util.function.Consumer<Boolean> alternarTema = (Boolean escuro) -> {
+                   if (escuro) {
+                       // Aplica tema escuro
+                       janela.getContentPane().setBackground(corJanelaEscuro);
+                       painelPrincipal.setBackground(corPainelEscuro);
+                       painelSuperior.setBackground(corPainelEscuro);
+                       campoTexto.setBackground(corDisplayEscuro);
+                       campoTexto.setForeground(Color.WHITE);
+                       campoTexto.setBorder(new LineBorder(corBordaEscuro, 1, true));
+                       painelBotoes.setBackground(corPainelBotoesEscuro);
+                       
+                       // Atualiza cores dos botões existentes
+                       for (Component comp : painelBotoes.getComponents()) {
+                           if (comp instanceof JButton) {
+                               JButton btn = (JButton) comp;
+                               String texto = btn.getText();
+                               
+                               if (texto.matches("[0-9]")) {
+                                   btn.setBackground(corBotoesNumerosEscuro);
+                               } else if (texto.equals("=")) {
+                                   btn.setBackground(corFundoIgualEscuro);
+                               } else if (texto.equals("Hist")) {
+                                   btn.setBackground(corBotaoHEscuro);
+                               } else if (texto.equals("🌙")) {
+                                   btn.setBackground(corBotaoTemaEscuro);
+                                   btn.setForeground(Color.WHITE);
+                                   btn.setText("☀️"); // Muda para sol
+                               } else if (!texto.equals("C") && !texto.equals("«") && !texto.equals("±")) {
+                                   btn.setBackground(corFundoOperadoresEscuro);
+                               }
+                               
+                               btn.setForeground(Color.WHITE);
+                               btn.setBorder(new LineBorder(corBordaEscuro, 1, true));
+                           }
+                       }
+                   } else {
+                       // Aplica tema claro
+                       janela.getContentPane().setBackground(corJanela);
+                       painelPrincipal.setBackground(corPainel);
+                       painelSuperior.setBackground(corPainel);
+                       campoTexto.setBackground(corDisplay);
+                       campoTexto.setForeground(Color.BLACK);
+                       campoTexto.setBorder(new LineBorder(corBorda, 1, true));
+                       painelBotoes.setBackground(corPainelBotoes);
+                       
+                       // Atualiza cores dos botões existentes
+                       for (Component comp : painelBotoes.getComponents()) {
+                           if (comp instanceof JButton) {
+                               JButton btn = (JButton) comp;
+                               String texto = btn.getText();
+                               
+                               if (texto.matches("[0-9]")) {
+                                   btn.setBackground(corBotoesNumeros);
+                                   btn.setForeground(corFonteNumeros);
+                               } else if (texto.equals("=")) {
+                                   btn.setBackground(corFundoIgual);
+                                   btn.setForeground(corIgual);
+                               } else if (texto.equals("Hist")) {
+                                   btn.setBackground(corBotaoH);
+                                   btn.setForeground(corletraH);
+                               } else if (texto.equals("☀️")) {
+                                   btn.setBackground(corBotaoTema);
+                                   btn.setForeground(Color.BLACK);
+                                   btn.setText("🌙"); // Volta para lua
+                               } else {
+                                   btn.setBackground(corFundoOperadores);
+                                   btn.setForeground(corFonteOperadores);
+                               }
+                               
+                               btn.setBorder(new LineBorder(corBorda, 1, true));
+                           }
+                       }
+                   }
+               };
+
+        //==========================================================================
+        //Criação dos botões
+        //==========================================================================  
+              // Foreach que percorre o vetor "botoes" e vincula cada membro a variavel texto
+            for(String texto : botoes) {
+                JButton botao = new JButton(texto);
+
+                // Seta a fonte, o negrito e o tamanho do botão
+                botao.setFont(new Font("Serif", Font.BOLD, 30));
+
+                // Retira a marcação no nome caractere do botão
+                botao.setFocusPainted(false); 
+                
+                // Define cores diferentes dependendo do botão
+                if (texto.matches("[0-9]")) {
+                    // Cor de fundo dos números
+                    botao.setBackground(corBotoesNumeros);
+                    // Cor da letra
+                    botao.setForeground(corFonteNumeros);
+                } else if(texto.matches("=")) {
+                    // Cor de fundo do =
+                    botao.setBackground(corFundoIgual);
+                    // Cor do = 
+                    botao.setForeground(corIgual);
+                } else if(texto.equals("Hist")) {
+                    // Cor especial para o botão Histórico
+                    botao.setBackground(corBotaoH); 
+                    botao.setForeground(corletraH);
+                } else if(texto.equals("🌙")) {
+                    // Cor especial para o botão de tema
+                    botao.setBackground(corBotaoTema);
+                    botao.setForeground(Color.BLACK);
+                } else  {
+                    // Cor de fundo dos operadores
+                    botao.setBackground(corFundoOperadores);
+                    // Cor dos operadores
+                    botao.setForeground(corFonteOperadores);
+                }
+                // Adiciona borda ao botão
+                botao.setBorder(new LineBorder(corBorda, 1 , true));
+                
+        //==========================================================================
+        //Evento de Clique
+        //========================================================================== 
+               botao.addActionListener(new ActionListener(){
+                   @Override
+                   public void actionPerformed(ActionEvent e){
+                       //Texto do botão clicado
+                       String comando=e.getActionCommand();
+                       //Texto atual do dispositivo
+                       String textoAtual=campoTexto.getText();
+                       
+                       // TRATAMENTO ESPECIAL PARA O BOTÃO HIST
+                       if (comando.equals("Hist")) {
+                           mostrarHistorico(historico, janela);
+                           gatinho.piscar(); // Gatinho pisca quando vê histórico
+                           return; // Sai do método sem processar mais nada
+                       }
+                       
+                       // TRATAMENTO PARA O BOTÃO DE TEMA
+                       if (comando.equals("🌙") || comando.equals("☀️")) {
+                           temaEscuroAtivo[0] = !temaEscuroAtivo[0]; // Alterna o tema
+                           alternarTema.accept(temaEscuroAtivo[0]);
+                           gatinho.piscar(); // Gatinho pisca quando muda o tema
+                           return;
+                       }
+                       
+                       try {
+                           switch(comando){
+                               case "C"://Limpa a tela e as variaveis , limpa a memoria
+                                   campoTexto.setText("");//Limpa o display
+                                   valores[0]=0;//Zera o primeiro valor
+                                   valores[1]=0;//Zera o segundo valor
+                                   operador[0]=null;//Zera o operador escolhido
+                                   novoNumero[0]=true;//Inverte o booleano novo numero
+                                   gatinho.piscar(); // Gatinho pisca quando limpa
+                                   break;
+                                
+                               case "«":
+                                   //Remove o ultimo caractere
+                                   if(textoAtual.length()>0){
+                                       campoTexto.setText(
+                                               //Le o numero e remove o ultimo caracter (-1) final
+                                               textoAtual.substring(0,textoAtual.length()-1));
+                                   }
+                                   gatinho.piscar(); // Gatinho pisca quando apaga
+                                   break;
+                                   
+                               case "±":
+                                   //Inverte o sinal do numero
+                                   if(!textoAtual.isEmpty()){
+                                        //Conversor de String para double
+                                        double valor=Double.parseDouble(textoAtual);
+                                        //Colocar na tela o numero negativo como texto
+                                        campoTexto.setText(String.valueOf(-valor));
+                                   }
+                                   gatinho.piscar(); // Gatinho pisca quando muda sinal
+                                   break; 
+                                   
+                                case "=":
+                                    //Realizar o calculo final
+                                    if (operador [0] != null && !textoAtual.isEmpty()){
+                                        valores [1]=Double.parseDouble(textoAtual);
+                                        //Realiza a operação desejada com base nos valores informados
+                                        double resultado=calcular(valores[0],valores[1],operador[0]);
+                                        
+                                        // CRIA A EXPRESSÃO PARA O HISTÓRICO
+                                        String expressao = valores[0] + " " + operador[0] + " " + valores[1];
+                                        String resultadoStr = formatarResultado(resultado);
+                                        
+                                        // ADICIONA AO HISTÓRICO
+                                        historico.add(new OperacaoHistorico(expressao, resultadoStr));
+                                        
+                                        //Exibe o resultado na tela
+                                        campoTexto.setText(resultadoStr);
+                                        
+                                        valores[0]=resultado;//Recebe o resultado da operação anterior
+                                        operador[0]=null;//Zera o operador escolhido
+                                        novoNumero[0]=true;//Inverte o booleano
+                                        
+                                        // GATINHO FAZ ANIMAÇÃO COMPLETA QUANDO CALCULA!
+                                        gatinho.calcular();
+                                    }
+                                    break;
+                                    
+                                case "/":
+                                case "*":
+                                case "x":
+                                case "+":
+                                case "-": // Adicionei o "-" que estava faltando
+                                case "%":
+                                    //Define o operador e calcula parcial se necessário
+                                    if(!textoAtual.isEmpty()){
+                                        //Verifica se o operador esta vazio "null" para realizar a verificação
+                                        if(operador[0]==null){
+                                            valores[0]=Double.parseDouble(textoAtual);
+                                        //Converte a segunda parte da operação
+                                        }else if(!novoNumero[0]){
+                                            valores[1]=Double.parseDouble(textoAtual);
+                                            
+                                            double resultado=calcular(valores [0], valores [1], operador[0]);
+                                            
+                                            // ADICIONA AO HISTÓRICO (cálculo parcial)
+                                            String expressao = valores[0] + " " + operador[0] + " " + valores[1];
+                                            String resultadoStr = formatarResultado(resultado);
+                                            historico.add(new OperacaoHistorico(expressao, resultadoStr));
+                                            
+                                            //Exibe na tela o resultado convertido para texto
+                                            campoTexto.setText(resultadoStr);
+                                            //Permite a continuação de operações
+                                            valores [0]=resultado;
+                                            
+                                            // Gatinho pisca em operações parciais
+                                            gatinho.piscar();
+                                        }
+                                        //Operador recebe onde foi o clique
+                                        operador[0]=comando.equals("x") ? "*" : comando; // Normaliza o "x" para "*"
+                                        novoNumero[0]=true;
+                                    }
+                                    break;
+                                    
+                                    default:
+                                        //Caso padrão:teclado numerico+variaçoes (-.)
+                                        if(novoNumero[0]){
+                                           campoTexto.setText(comando);
+                                           novoNumero[0]=false;
+                                        }else{
+                                            campoTexto.setText(textoAtual+comando);
+                                        
+                                        }
+                                        gatinho.piscar(); // Gatinho pisca quando digita número
+                                        break;
+                           }
+                       } catch (NumberFormatException ex) {
+                           //Erro de conversão numerica
+                           campoTexto.setText("Erro");
+                           novoNumero[0]=true;
+                           gatinho.piscar(); // Gatinho pisca com erro também
+                       } catch (ArithmeticException ex) {
+                           //Erro de divisão por zero
+                           campoTexto.setText("Div/0");
+                           novoNumero[0]=true;
+                           gatinho.piscar(); // Gatinho pisca com erro também
+                       }
+                   }    
+               });
+                
+                // Seta os botões dentro do painel de botões 
+                painelBotoes.add(botao);
+            }
+                
+        //==========================================================================
+        //Visibilidade dos itens
+        //==========================================================================  
+                //Seta a visibilidade do painel dos botões 
+                painelPrincipal.add(painelBotoes,BorderLayout.CENTER);
+                //Seta a visibilidade do painel superior (display + gatinho)
+                painelPrincipal.add(painelSuperior,BorderLayout.NORTH);
+                //Seta a visibilidade do painel principal
+                janela.add(painelPrincipal);
+                //Seta a visibilidade da janela
+                janela.setVisible(true);
+    }
+    
+    //==========================================================================
+    //Método para mostrar o histórico
+    //==========================================================================  
+    private static void mostrarHistorico(List<OperacaoHistorico> historico, JFrame janelaPai) {
+        // Cria a janela de histórico
+        JFrame frameHistorico = new JFrame("Histórico de Operações");
+        frameHistorico.setSize(350, 400);
+        frameHistorico.setLocationRelativeTo(janelaPai);
+        
+        // Área de texto para mostrar o histórico
+        JTextArea areaHistorico = new JTextArea();
+        areaHistorico.setEditable(false);
+        areaHistorico.setFont(new Font("Monospaced", Font.PLAIN, 14));
+        areaHistorico.setBackground(new Color(245, 245, 245));
+        
+        // Preenche com os registros do histórico (mostra os últimos 20)
+        StringBuilder sb = new StringBuilder();
+        sb.append("=== HISTÓRICO ===\n\n");
+        
+        if (historico.isEmpty()) {
+            sb.append("Nenhuma operação ainda.\n");
+        } else {
+            // Mostra do mais antigo para o mais novo (ou inverta se preferir)
+            for (int i = Math.max(0, historico.size() - 20); i < historico.size(); i++) {
+                sb.append(historico.get(i)).append("\n");
+            }
+        }
+        
+        sb.append("\nTotal de operações: " + historico.size());
+        areaHistorico.setText(sb.toString());
+        
+        // Painel com botão de limpar
+        JPanel painelInferior = new JPanel();
+        JButton btnLimpar = new JButton("Limpar Histórico");
+        btnLimpar.setBackground(new Color(199, 116, 232));
+        btnLimpar.setForeground(Color.WHITE);
+        btnLimpar.setFocusPainted(false);
+        
+        btnLimpar.addActionListener(e -> {
+            historico.clear();
+            areaHistorico.setText("=== HISTÓRICO ===\n\nHistórico limpo!\n\nTotal de operações: 0");
+        });
+        
+        painelInferior.add(btnLimpar);
+        
+        // Adiciona scroll e organiza
+        JScrollPane scrollPane = new JScrollPane(areaHistorico);
+        frameHistorico.add(scrollPane, BorderLayout.CENTER);
+        frameHistorico.add(painelInferior, BorderLayout.SOUTH);
+        
+        frameHistorico.setVisible(true);
+    }
+    
+    //==========================================================================
+    //Método de cálculo
+    //==========================================================================  
+    //Metodo para caucular
+    private static double calcular(double a,double b, String operador){
+        switch(operador){
+            case"+":return a + b;
+            case"-":return a - b;
+            case"*":return a * b; // Mudei de "x" para "*"
+            case"/":
+                if(b==0)
+                    throw new ArithmeticException("Divisao por zero");
+                return a/b;
+            case"%":return a%b;
+            default:return 0;
+        }  
+    }
+    
+    //==========================================================================
+    //Método de formatar
+    //==========================================================================  
+    private static String formatarResultado(double resultado ){
+        if (resultado==(long)resultado){
+            return String.valueOf((long)resultado);
+        }else{
+            return String.valueOf(resultado);
+        }
+    } 
+}
